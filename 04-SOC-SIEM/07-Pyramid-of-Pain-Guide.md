@@ -62,3 +62,33 @@ Attackers register domains for phishing, malware delivery, or C2 infrastructure.
 * **TShark example:** Inspecting HTTP hosts and `User-Agent` headers in a PCAP:
   ```bash
   tshark -Y http.request -T fields -e http.host -e http.user_agent -r analysis_file.pcap
+  ```
+  *(Note: standard TShark syntax uses a single dash `-Y`, not `--Y`.)*
+
+![Suspicious HTTP POST Requests](../assets/suspicious-http-post-reqs.png)
+
+![TShark Command Example](../assets/tshark-command-example.png)
+
+### Tier 6: Tools — *Challenging*
+**Tools** are the specific utilities, builders, maldocs, backdoors, loaders, or credential-dumping/cracking tools attackers rely on.
+* **Defender weapons:** Detection rules (SIEM/EDR/YARA/AV), threat feeds/samples (e.g., **MalwareBazaar**, **MalShare**, **SOC Prime**), and **fuzzy hashing** (**ssdeep**), which measures partial similarity between modified files rather than requiring an exact byte-for-byte hash match.
+* **Why it's "Challenging":** If you detect and block their tooling reliably, they must build, buy, or learn a different tool.
+
+![SSDeep Fuzzy Hash Example on VirusTotal](../assets/SSDeep-example-VirusTotal.png)
+
+### Tier 7: TTPs (Tactics, Techniques & Procedures) — *Tough*
+**TTPs**—mapped cleanly in the **MITRE ATT&CK** framework—represent *how* an adversary plans and executes an intrusion from initial access to persistence, privilege escalation, lateral movement, and exfiltration (for example, detecting **Pass-the-Hash** lateral movement through Windows authentication logs).
+* **Why it's the Apex:** Detecting behavior/TTPs forces attackers to overhaul their tradecraft and operational methods—often making another target much easier than fighting through your detections.
+
+---
+
+## 3. Quick Cheat Sheet: Matching Concepts to the Pyramid
+| Concept | Pyramid Tier | One-Line Memory Hook |
+| :--- | :--- | :--- |
+| **Hash Values** | Hash Values (Trivial) | Exact file fingerprint; changes with 1 bit |
+| **IP Addresses** | IP Addresses (Easy) | Attacker host/C2 address; easy to rotate or Fast Flux |
+| **Domain Names** | Domain Names (Simple) | Registered name; watch for typosquatting, Punycode, shorteners |
+| **Host Artifacts** | Host Artifacts (Annoying) | Footprints on the machine (processes, files, registry) |
+| **Network Artifacts** | Network Artifacts (Annoying) | Footprints on the wire (URIs, `User-Agent`, C2 traffic patterns) |
+| **Tools** | Tools (Challenging) | Software/payloads/utilities used; spot via rules, YARA, `ssdeep` |
+| **TTPs** | TTPs (Tough) | Adversary behavior & attack lifecycle (MITRE ATT&CK) |
