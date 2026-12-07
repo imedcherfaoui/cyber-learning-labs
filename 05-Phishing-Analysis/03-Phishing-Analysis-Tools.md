@@ -1,36 +1,35 @@
 # Phishing Analysis Tools & Investigation Workflow
 
-## 1. Core Artifacts to Collect
-Before jumping to conclusions, collect key indicators from both the **email header** and **email body** to guide reputation lookups, threat intelligence, and sandbox checks:
+## 1. Core Artifacts to Collect First
+Before jumping into tools, gather baseline **header** and **body** artifacts so you know what to investigate and can pivot cleanly on indicators:
 
 * **Header Artifacts**
   * **Sender email address:** Where the message claims to originate from.
   * **Sender IP address:** Source IP and what a reverse/reputation lookup reveals.
-  * **Email subject line:** Urgency, fear, curiosity, or calls to action.
-  * **Recipient email address:** Intended recipients (`To` / `CC` / `BCC`).
-  * **Reply-To email address:** Where replies are actually routed if different from the sender.
-  * **Date and time:** When the email was sent or relayed.
+  * **Email subject line:** Urgency, lures, or calls to action.
+  * **Recipient email address:** Intended target (`To`, `CC`, `BCC`).
+  * **Reply-To email address:** Where replies actually go (often differs from `From`).
+  * **Date and time:** When the message was sent/transmitted.
 * **Body Artifacts**
-  * **URLs and hyperlinks:** All links, including expanded destinations behind shortened/redirecting URLs.
-  * **Attachment name(s):** Filenames and extensions (watch for risky or deceptive types).
-  * **Attachment hash:** Cryptographic hash (e.g., SHA-256) used for safe threat intelligence lookups.
+  * **URLs and hyperlinks:** Every link (visible and hidden/HTML), expanding shorteners or inspecting destinations safely.
+  * **Attachment name(s):** Filenames and extensions (watch for double extensions, archives, scripts, or unexpected formats).
+  * **Attachment hash:** Cryptographic hash (such as SHA-256) generated in a safe environment for threat intelligence lookups.
 
 ---
 
-## 2. Header & Reputation Analysis Tools
+## 2. Email Header & Reputation / URL Tools
 
-### Email Header Analyzers
-* **Google Admin Toolbox Messageheader:** [https://toolbox.googleapps.com/apps/messageheader/analyzeheader](https://toolbox.googleapps.com/apps/messageheader/analyzeheader) — Paste full headers to inspect source IP, hop/routing path, timestamps, and header details.
-* **Message Header Analyzer (MHA):** [https://mha.azurewebsites.net/](https://mha.azurewebsites.net/) — Parses email headers into structured views of routing hops and key header fields.
+| Tool | Link | Primary Use in Phishing Triage |
+| :--- | :--- | :--- |
+| **Google Admin Toolbox Messageheader** | https://toolbox.googleapps.com/apps/messageheader/analyzeheader | Paste full raw headers to extract sender IP, hop/routing path, and header/config details. |
+| **Message Header Analyzer (MHA)** | https://mha.azurewebsites.net/ | Parse and inspect email headers, routing hops, and key header fields cleanly. |
+| **IPinfo** | https://ipinfo.io/ | Check IP geolocation, ASN/organization, and context around a source/infrastructure IP. |
+| **URLScan.io** | https://urlscan.io/ | Safely inspect a URL via simulated browsing, recorded activity, screenshots, and page behavior without visiting it directly in your browser. |
+| **Cisco Talos Reputation Center** | https://talosintelligence.com/reputation_center/ | Check reputation and classification for IPs, domains, networks, and file hashes. |
 
 ![Messageheader Mail Header Analysis](../assets/Messageheader-Mail-Header-Analysis.png)
 
 ![MHA Mail Header Analysis](../assets/MHA-Mail-Header-Analysis.png)
-
-### IP, Domain & URL Reputation
-* **IPinfo:** [https://ipinfo.io/](https://ipinfo.io/) — Look up IP geolocation, ASN/organization, and ownership context.
-* **URLScan.io:** [https://urlscan.io/](https://urlscan.io/) — Safely inspects URLs in a simulated browser session, capturing network activity, redirects, and a page screenshot without direct exposure.
-* **Cisco Talos IP & Domain Reputation Center:** [https://talosintelligence.com/reputation_center/](https://talosintelligence.com/reputation_center/) — Checks reputation, threat categories, and activity history for IPs, domains, and file hashes.
 
 ![IPinfo Reputation Analysis](../assets/IPinfo-Reputation-Analysis.png)
 
@@ -40,48 +39,45 @@ Before jumping to conclusions, collect key indicators from both the **email head
 
 ---
 
-## 3. Body, Link Extraction & Attachment Hashing
-
-### Extracting URLs Safely
-* Inspecting links directly or copying link addresses without visiting them immediately.
-* **URL Extractor:** [https://www.convertcsv.com/url-extractor.htm](https://www.convertcsv.com/url-extractor.htm) — Parses embedded URLs from pasted/raw email content so hidden or overlooked links are caught.
-* **CyberChef (Extract URLs):** [https://gchq.github.io/CyberChef/#recipe=Extract_URLs(false,false,false)](https://gchq.github.io/CyberChef/#recipe=Extract_URLs(false,false,false)) — Extracts URLs cleanly within a broader analysis recipe.
-
-### Safe Attachment Handling & Hashing
-* Only download suspicious attachments inside a **controlled lab or sandbox**—never on a production/personal host.
-* Generate a **SHA-256** hash in Linux before looking up reputation:
+## 3. Body Link Extraction & Attachment Intelligence
+* **Safe Link Inspection:** Copy link addresses rather than clicking blindly, or parse raw email/HTML content using a [URL Extractor](https://www.convertcsv.com/url-extractor.htm) or [CyberChef (Extract URLs)](https://gchq.github.io/CyberChef/#recipe=Extract_URLs(false,false,false)) so hidden/obfuscated links are not missed.
+* **Safe Attachment Handling & Hashing:** Never open or download suspicious attachments directly on a personal/production host. In a controlled lab/sandbox environment, compute a hash (for example with `sha256sum`):
 
 ```bash
 sha256sum shady_attachment.pdf
-# Example: 025ba9ce4a2118a9ca7b115c8869ff73bc16bad3732ba359cef1e60ad8f961f9  shady_attachment.pdf
+# 025ba9ce4a2118a9ca7b115c8869ff73bc16bad3732ba359cef1e60ad8f961f9  shady_attachment.pdf
 ```
 
-* **VirusTotal:** [https://www.virustotal.com/gui/](https://www.virustotal.com/gui/) — Cross-checks file hashes, uploaded samples, URLs, IPs, and domains across multiple security engines and community context. Also re-check hashes in **Cisco Talos** ([https://talosintelligence.com/reputation_center/](https://talosintelligence.com/reputation_center/)) for reputation classifications.
+* **Reputation & Multi-Vendor Lookups:** Check hashes, URLs, domains, and IPs against [Cisco Talos Reputation Center](https://talosintelligence.com/reputation_center/) and [VirusTotal](https://www.virustotal.com/gui/) to see vendor detections and threat classifications.
 
 ---
 
-## 4. Malware Sandboxes
-Malware sandboxes execute or analyze suspicious files and URLs in isolated environments so you can observe behavior—such as network callbacks, downloaded stages, process activity, and IOCs—without risking local systems:
+## 4. Malware Sandboxes (Dynamic & Interactive Behavior)
+Sandboxes execute suspicious files or URLs in isolated environments so you can observe real behavior—processes spawned, network connections/DNS/HTTP requests, system changes, and IOCs—without risking your own machine:
 
-* **ANY.RUN:** [https://app.any.run/](https://app.any.run/) — Interactive cloud sandbox allowing real-time observation and interaction with processes, network traffic, and system behavior.
-* **Hybrid Analysis:** [https://hybrid-analysis.com](https://hybrid-analysis.com) — Sandbox platform providing behavioral insights, network indicators, and threat reports for submitted samples.
-* **JOESandbox:** [https://www.joesandbox.com/](https://www.joesandbox.com/) — Performs static and dynamic analysis with detailed behavioral and IOC reporting.
+* **[ANY.RUN](https://app.any.run/):** Interactive sandbox where analysts can interact with the environment in real time (moving the cursor, clicking, opening files) to encourage evasive malware to reveal its behavior, monitor live processes and network activity, and review IOCs.
+* **[Hybrid Analysis](https://hybrid-analysis.com/):** Free malware analysis sandbox providing behavior reports, system changes, network activity, and IOCs.
+* **[JOESandbox](https://www.joesandbox.com/):** Combines static and dynamic analysis to generate detailed threat classifications, behaviors, and IOC reports.
 
 ![ANY.RUN Sandbox](../assets/Any-Run.png)
 
 ![Hybrid Analysis Sandbox](../assets/Hybrid-Analysis.png)
 
-![JOESandbox Analysis](../assets/JOESandbox.png)
+![JOESandbox](../assets/JOESandbox.png)
+
+### Supplemental Notes: Hands-On ANY.RUN Walkthrough ([Rajneesh Gupta Video](http://www.youtube.com/watch?v=xaIzf6kXHTI))
+* **Why Sandboxes Matter Beyond Hashes:** Signature/hash detection matches known fingerprints, but modern/polymorphic malware can alter its code/fingerprint across samples, and sandbox-aware samples may stay quiet unless they see realistic user/environment activity [00:00:05], [00:01:32]. Interactive sandboxes like ANY.RUN let you interact during execution to surface real process and network behavior [00:01:48].
+* **Process vs. Network Clues:** When analyzing samples (such as archive-extracted binaries, info-stealers, dropped executables, scheduled tasks, or browser credential access), benign-looking network traffic (like legitimate cloud/Microsoft endpoints or benign destination IPs) can appear alongside clearly malicious child processes or execution chains—so inspect process trees, execution actions, and IOCs together rather than relying on one signal alone [00:03:45], [00:05:18], [00:06:18], [00:07:20].
+* **Pro Mode, Threat Intel, Public Submissions, Suricata & MITRE ATT&CK:** ANY.RUN's Pro mode adds customization options (such as start location/directory, command line, extended duration, and network routing/proxy options), while Threat Intelligence lookups, public submissions, Suricata IDS rules, and MITRE ATT&CK tactic/technique mapping help connect observed behavior to detections and incident reporting [00:07:42], [00:09:26], [00:12:08], [00:13:20], [00:14:05].
 
 ---
 
-## 5. End-to-End Investigation in PhishTool
-**PhishTool** ([https://www.phishtool.com/](https://www.phishtool.com/)) centralizes email artifacts, authentication/routing views, URLs, attachments, threat intelligence, and case resolution in one SOC workflow:
+## 5. Centralized Triage with PhishTool
+[PhishTool](https://www.phishtool.com/) centralizes email artifacts, metadata, OSINT/threat intelligence, and SOC case workflows in one interface:
 
-* **Artifact & Message Views:** Inspect rendered HTML, raw HTML, and full message source side by side with extracted indicators.
-* **Deep Inspection Tabs:** Review email authentication results, transmission hops, links, and attachments in one workspace.
-* **VirusTotal Integration:** Check reputation and vendor detections directly inside the investigation flow.
-* **Case Resolution:** Flag malicious indicators (sender addresses, originating IP, URLs), record clear analyst notes, and resolve/escalate the case according to SOC procedure.
+* **Identifying Artifacts:** Upload an email to inspect the rendered HTML view alongside raw HTML and full message source[cite: 1].
+* **Further Analysis & VirusTotal Integration:** Navigate top tabs to review authentication results, transmission paths, embedded URLs, attachments, and integrated VirusTotal intelligence without switching tools[cite: 1].
+* **Resolving the Case:** Flag malicious verdicts and key IOCs (sender addresses, originating IP, embedded URLs), document investigation notes, and resolve the ticket following SOC workflow standards[cite: 1].
 
 ![PhishTool Identifying Artifacts](../assets/PhishTool-Identifying-Artifacts.png)
 
@@ -90,10 +86,3 @@ Malware sandboxes execute or analyze suspicious files and URLs in isolated envir
 ![PhishTool VirusTotal Integration](../assets/PhishTool-VirusTotal.png)
 
 ![PhishTool Resolving Case](../assets/PhishTool-Resolving-Case.png)
-
----
-
-## 6. Hands-On Practice Notes (Tasks 7–9)
-* **Task 7 — Your Account Is on Hold:** Practiced reviewing sandboxed/threat artifacts around credential/account-hold lures and checking indicator behavior.
-* **Task 8 — Update Payment Details:** Practiced analyzing payment-update lures and associated indicators safely.
-* **Task 9 — Excel Executable:** Practiced analyzing spreadsheet-to-executable behavior and indicators in sandbox/reputation context.
